@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>好きスイッチ診断</title>
+  <meta property="og:title" content="好きスイッチ診断">
+  <meta property="og:description" content="あなたが何かを「好き」になるとき、どんなスイッチが入っているか、知っていますか？">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --text: #e8e8f0;
+      --text-muted: #888899;
+      --accent: #8b5cf6;
+      --accent-light: #a78bfa;
+    }
+
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── スタート ── */
+    .start-header { text-align: center; margin-bottom: 36px; }
+
+    .logo {
+      display: block;
+      font-size: 11px;
+      color: var(--accent-light);
+      letter-spacing: 3px;
+      margin-bottom: 24px;
+    }
+
+    .start-title {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 16px;
+    }
+
+    .start-sub {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.8;
+    }
+
+    .start-meta {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 24px 0 32px;
+    }
+
+    .meta-badge {
+      background: var(--surface2);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── ボタン ── */
+    .btn-primary {
+      display: block; width: 100%;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 12px;
+      padding: 18px; font-size: 16px; font-weight: 700;
+      cursor: pointer; transition: background .2s, transform .1s;
+      font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--accent-light); }
+    .btn-primary:active { transform: scale(.98); }
+
+    .btn-ghost {
+      display: block; width: 100%;
+      background: var(--surface2); color: var(--text);
+      border: none; border-radius: 12px;
+      padding: 14px; font-size: 14px;
+      cursor: pointer; transition: background .2s;
+      font-family: inherit; margin-top: 12px;
+    }
+    .btn-ghost:hover { background: #2a2a3a; }
+
+    /* ── プログレス ── */
+    .progress-wrap { margin-bottom: 32px; }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .4s ease;
+    }
+
+    /* ── 設問 ── */
+    .q-num {
+      font-size: 11px;
+      color: var(--accent-light);
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    .q-text {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 12px; }
+
+    .option {
+      background: var(--surface);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .1s;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.65;
+      width: 100%;
+    }
+    .option:hover { border-color: var(--accent); background: var(--surface2); }
+    .option:active { transform: scale(.99); }
+    .option:disabled { opacity: .5; cursor: default; transform: none; }
+
+    .opt-label {
+      display: block;
+      font-size: 10px;
+      color: var(--accent-light);
+      font-weight: 700;
+      margin-bottom: 5px;
+      letter-spacing: 1px;
+    }
+
+    /* ── バイアスオーバーレイ ── */
+    .bias-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.75);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .bias-overlay.active { display: flex; }
+
+    .bias-card {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 28px 24px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      animation: slideUp .3s ease;
+    }
+
+    .bias-tag {
+      display: inline-block;
+      background: rgba(139,92,246,.2);
+      color: var(--accent-light);
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+    }
+
+    .bias-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .bias-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.75;
+      margin-bottom: 20px;
+    }
+
+    .bias-timer {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .bias-timer-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 100%;
+      transition: width 3s linear;
+    }
+
+    .bias-skip {
+      background: none;
+      border: 1px solid var(--surface2);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color .2s, color .2s;
+    }
+    .bias-skip:hover { border-color: var(--accent); color: var(--text); }
+
+    /* ── ローディング ── */
+    #screen-loading {
+      text-align: center;
+      padding: 80px 0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+
+    @keyframes bounce {
+      0%,80%,100% { transform: scale(.5); opacity: .4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .loading-text { font-size: 14px; color: var(--text-muted); }
+
+    /* ── 結果 ── */
+    .result-header { text-align: center; margin-bottom: 28px; }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .result-type {
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .result-catchcopy {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .result-card {
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid;
+    }
+
+    .result-desc {
+      font-size: 14px;
+      line-height: 1.85;
+    }
+
+    /* 提案 */
+    .proposals {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .proposal-item {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 16px 10px;
+      text-align: center;
+    }
+
+    .proposal-icon { font-size: 20px; margin-bottom: 6px; }
+
+    .proposal-label {
+      display: block;
+      font-size: 10px;
+      color: var(--accent-light);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .proposal-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* バイアス一覧 */
+    .biases-box {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+    }
+
+    .biases-toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .biases-count { font-size: 12px; color: var(--accent-light); }
+
+    .biases-list { display: none; margin-top: 14px; }
+    .biases-list.open { display: block; }
+
+    .bias-row {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 9px 0;
+      border-top: 1px solid var(--surface2);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .bias-row-name {
+      color: var(--accent-light);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* シェア */
+    .copy-fb {
+      font-size: 12px;
+      color: var(--accent-light);
+      text-align: center;
+      min-height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .share-row { display: flex; gap: 10px; margin-bottom: 12px; }
+
+    .btn-x {
+      flex: 1;
+      background: #000; color: #fff;
+      border: none; border-radius: 12px;
+      padding: 14px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      transition: background .2s;
+    }
+    .btn-x:hover { background: #111; }
+
+    .btn-copy {
+      background: var(--surface2); color: var(--text);
+      border: none; border-radius: 12px;
+      padding: 14px 18px; font-size: 14px;
+      cursor: pointer; font-family: inherit;
+      transition: background .2s;
+    }
+    .btn-copy:hover { background: #2a2a3a; }
+
+    /* アニメーション */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in { animation: slideUp .4s ease forwards; }
+
+    /* レスポンシブ */
+    @media (max-width: 400px) {
+      .start-title { font-size: 28px; }
+      .q-text { font-size: 16px; }
+      .proposals { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- スタート画面 -->
+  <div id="screen-start" class="screen active">
+    <div class="start-header">
+      <span class="logo">COGNITIVE SCIENCE × QUIZ</span>
+      <h1 class="start-title">好きスイッチ<br>診断</h1>
+      <p class="start-sub">
+        あなたが何かを「好き」になるとき、<br>
+        どんなスイッチが入っているか、知っていますか？
+      </p>
+    </div>
+    <div class="start-meta">
+      <span class="meta-badge">10問</span>
+      <span class="meta-badge">約3分</span>
+      <span class="meta-badge">6タイプ</span>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">診断をはじめる</button>
+    <p style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:16px;">
+      認知科学・AI研究者 そう が設計
+    </p>
+  </div>
+
+  <!-- 設問画面 -->
+  <div id="screen-quiz" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="prog-label">1 / 10</span>
+        <span id="prog-pct">10%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="prog-fill" style="width:10%"></div>
+      </div>
+    </div>
+    <div id="q-container"></div>
+  </div>
+
+  <!-- ローディング -->
+  <div id="screen-loading" class="screen">
+    <div class="dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <p class="loading-text">あなたの好きスイッチを分析中...</p>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="screen-result" class="screen">
+    <div class="result-header fade-in">
+      <p class="result-label">あなたの好きスイッチは</p>
+      <h2 class="result-type" id="res-type"></h2>
+      <p class="result-catchcopy" id="res-copy"></p>
+    </div>
+
+    <div class="result-card fade-in" id="res-card">
+      <p class="result-desc" id="res-desc"></p>
+    </div>
+
+    <div class="proposals fade-in" id="res-proposals"></div>
+
+    <div class="biases-box fade-in">
+      <button class="biases-toggle" onclick="toggleBiases()">
+        <span>体験した思考のクセ</span>
+        <span class="biases-count" id="biases-count"></span>
+      </button>
+      <div class="biases-list" id="biases-list"></div>
+    </div>
+
+    <p class="copy-fb" id="copy-fb"></p>
+    <div class="share-row">
+      <button class="btn-x" onclick="shareX()">𝕏 でシェア</button>
+      <button class="btn-copy" onclick="copyResult()">コピー</button>
+    </div>
+    <button class="btn-ghost" onclick="restartQuiz()">もう一度やる</button>
+  </div>
+
+</div>
+
+<!-- バイアスオーバーレイ -->
+<div class="bias-overlay" id="bias-overlay">
+  <div class="bias-card">
+    <span class="bias-tag">思考のクセ 発動</span>
+    <h3 class="bias-name" id="bias-name"></h3>
+    <p class="bias-desc" id="bias-desc"></p>
+    <div class="bias-timer">
+      <div class="bias-timer-fill" id="bias-timer-fill"></div>
+    </div>
+    <button class="bias-skip" onclick="closeBias()">次の問いへ →</button>
+  </div>
+</div>
+
+<script>
+// ── データ ────────────────────────────────────────────
+
+const TYPES = {
+  intuition: {
+    name: "直感スイッチ型",
+    catchcopy: "あなたの好きは、最初の1秒に宿る。",
+    color: "#FF6B6B",
+    bg: "rgba(255,107,107,0.08)",
+    desc: "出会いの瞬間に全てが決まります。「これだ」という確信は理屈ではなく、内側から湧いてくるもの。深まりはゆっくりでも、一度「これだ」と決まった好きは長く続きます。",
+    work: "直感で選んだ仕事・プロジェクトに全力を出せる",
+    love: "第一印象が全て。「この人だ」という瞬間を大切に",
+    hobby: "「やりたい」と思ったらすぐ始める。それが長続きの秘訣"
+  },
+  story: {
+    name: "物語スイッチ型",
+    catchcopy: "あなたの好きは、知るほどに深くなる。",
+    color: "#4ECDC4",
+    bg: "rgba(78,205,196,0.08)",
+    desc: "背景を知ることで好きに火がつきます。「なぜ作られたのか」「どんな歴史があるか」を知るほど、好きが加速する。文脈が続く限り、あなたの好きは深まり続けます。",
+    work: "仕事の意義・ストーリーが見えると本領発揮。「なぜ」が大事",
+    love: "相手の過去・経緯を知るほど好きが深まる。話を聞いて",
+    hobby: "歴史や背景のある趣味に長期的にはまりやすい"
+  },
+  resonance: {
+    name: "共鳴スイッチ型",
+    catchcopy: "あなたの好きは、誰かとの間に生まれる。",
+    color: "#A8E6CF",
+    bg: "rgba(168,230,207,0.08)",
+    desc: "感情的なつながりが好きの燃料です。誰かと共感し合ったり「わかる」と感じる瞬間に好きが生まれる。関係性の深さと、好きの深さが連動します。",
+    work: "チームや共感できる人との仕事で輝く。一人は続きにくい",
+    love: "感情的なつながり・共感・理解し合える関係で深まる",
+    hobby: "仲間・コミュニティのある趣味で長続きする"
+  },
+  quest: {
+    name: "探求スイッチ型",
+    catchcopy: "あなたの好きは、謎が燃料だ。",
+    color: "#FFD93D",
+    bg: "rgba(255,217,61,0.08)",
+    desc: "「まだわからないこと」があることが好きの条件です。謎が深まるほど好きも深まる。答えが出たら次の謎へ。あなたの好きは、終わらない問いとともにあります。",
+    work: "研究・開発・まだ答えがない領域で真価を発揮する",
+    love: "ミステリアスな相手に惹かれる。わかりきると冷めることも",
+    hobby: "複雑・難解なものに惹かれる。攻略したら次のステージへ"
+  },
+  ripening: {
+    name: "熟成スイッチ型",
+    catchcopy: "あなたの好きは、時間が証明する。",
+    color: "#C3A6E0",
+    bg: "rgba(195,166,224,0.08)",
+    desc: "最初の出会いは薄い感触でも、気づいたときには深く根ざしています。短期的な熱狂より長期的な愛着を大切にする。あなたの好きは、じっくり育つから壊れにくい。",
+    work: "最初は「なんとなく」でも、気づいたら天職になっている",
+    love: "長い時間をかけて「気づいたら好きだった」が多いタイプ",
+    hobby: "長く続けるうちに本当に好きになる。継続が最強の武器"
+  },
+  creation: {
+    name: "創造スイッチ型",
+    catchcopy: "あなたの好きは、関わるほど育つ。",
+    color: "#FFB347",
+    bg: "rgba(255,179,71,0.08)",
+    desc: "自分が手を加えると好きになる。関わりが深まるほど愛着が増す。これは「IKEAエフェクト」と呼ばれる認知の仕組みです。あなたの好きは、受け取るより、作り出すことで育ちます。",
+    work: "カスタマイズ・改善・自分の裁量がある環境で力が出る",
+    love: "相手の成長・変化に関われると好きが深まる。育てる関係",
+    hobby: "DIY・自分流のアレンジが好き。自作に強い愛着を感じる"
+  }
+};
+
+const QUESTIONS = [
+  {
+    q: "行ったことのないカフェに入るとき、あなたが一番重視するのは？",
+    opts: [
+      { text: "外観や雰囲気が「好きそう」と直感的に感じたから", s: [{t:"intuition",p:2}] },
+      { text: "友人やSNSで評判を聞いて気になっていたから", s: [{t:"story",p:1},{t:"resonance",p:1}] },
+      { text: "まだ行ったことがない、という理由だけで", s: [{t:"quest",p:2}] }
+    ],
+    bias: { name: "アンカリング効果", desc: "最初に見た「外観」という情報が、その後の評価全体に影響を与えていました。" }
+  },
+  {
+    q: "「これ好きかも」と最初に気づくのは、どんなタイミングが多い？",
+    opts: [
+      { text: "触れた瞬間・見た瞬間に「何かある」と感じるとき", s: [{t:"intuition",p:2}] },
+      { text: "詳しく調べてみたら、面白さがわかったとき", s: [{t:"story",p:2}] },
+      { text: "気づいたら何度も触れていたとき", s: [{t:"ripening",p:2}] }
+    ],
+    bias: { name: "可用性ヒューリスティック", desc: "すぐ思い出せることを「重要なこと」と判断しやすい傾向があります。" }
+  },
+  {
+    q: "長く続いている趣味やハマっているものに共通することは？",
+    opts: [
+      { text: "一緒にやる人・語れる人がいる", s: [{t:"resonance",p:2}] },
+      { text: "自分なりのやり方・こだわりがある", s: [{t:"creation",p:2}] },
+      { text: "まだ上達できる・発見がある気がする", s: [{t:"quest",p:2}] }
+    ],
+    bias: { name: "所有効果", desc: "自分でカスタマイズしたものほど、客観的な価値以上に大切に感じる傾向があります。" }
+  },
+  {
+    q: "誰かを「好きだ」と気づくのは、どのタイミングが多い？",
+    opts: [
+      { text: "会った瞬間・話した瞬間に「この人だ」と感じた", s: [{t:"intuition",p:2}] },
+      { text: "時間が経って「あれ、気になってる」と気づいた", s: [{t:"ripening",p:2}] },
+      { text: "その人が困っているとき、自然と助けていた", s: [{t:"creation",p:1},{t:"resonance",p:1}] }
+    ],
+    bias: { name: "ハロー効果", desc: "最初の印象が良いと、その後の行動もポジティブに評価されやすくなります。" }
+  },
+  {
+    q: "仕事や勉強で、やる気が一番出やすい状況は？",
+    opts: [
+      { text: "「なぜこれをするのか」の意味がわかったとき", s: [{t:"story",p:2}] },
+      { text: "自分で考えて工夫できる余地があるとき", s: [{t:"creation",p:2}] },
+      { text: "まだ誰も解決していない問題に取り組んでいるとき", s: [{t:"quest",p:2}] }
+    ],
+    bias: { name: "フレーミング効果", desc: "同じ作業でも「損失を防ぐため」vs「成果を得るため」の説明でやる気が変わります。" }
+  },
+  {
+    q: "映画・本・ゲームを楽しむとき、どの状態が一番のめり込める？",
+    opts: [
+      { text: "世界観・設定・背景をしっかり理解したとき", s: [{t:"story",p:2}] },
+      { text: "誰かと感想を共有しながら進めているとき", s: [{t:"resonance",p:2}] },
+      { text: "先がどうなるか予測しながら見ているとき", s: [{t:"quest",p:2}] }
+    ],
+    bias: { name: "ツァイガルニク効果", desc: "未完のことは完了したことより記憶に残りやすい。「続きが気になる」はこの仕組みです。" }
+  },
+  {
+    q: "新しい趣味や活動を始めるとき、一番多いきっかけは？",
+    opts: [
+      { text: "なんとなく目に入って、気づいたら始めていた", s: [{t:"intuition",p:1},{t:"ripening",p:1}] },
+      { text: "尊敬する人・好きな人がやっていた", s: [{t:"resonance",p:2}] },
+      { text: "自分で作れる・改造できると知ったから", s: [{t:"creation",p:2}] }
+    ],
+    bias: { name: "単純接触効果", desc: "繰り返し目にするものほど好意的に感じる傾向があります。" }
+  },
+  {
+    q: "好きだったものに飽きを感じ始めるのは、どんなとき？",
+    opts: [
+      { text: "すべてわかってしまった・謎がなくなったとき", s: [{t:"quest",p:2}] },
+      { text: "一人でやるようになって誰とも共有できないとき", s: [{t:"resonance",p:2}] },
+      { text: "自分が何も変えられない・決められない環境になったとき", s: [{t:"creation",p:2}] }
+    ],
+    bias: { name: "適応水準理論", desc: "人は良い状態にも悪い状態にも慣れてしまう。「飽き」はこの適応の結果です。" }
+  },
+  {
+    q: "最初は「まあ好きかな」だったものが、本当に好きになるのはどんなとき？",
+    opts: [
+      { text: "自分なりのやり方・解釈が生まれたとき", s: [{t:"creation",p:2}] },
+      { text: "時間が経って「やっぱりこれだ」と気づいたとき", s: [{t:"ripening",p:2}] },
+      { text: "その背景にある物語を知ったとき", s: [{t:"story",p:2}] }
+    ],
+    bias: { name: "認知的不協和", desc: "自分の行動を正当化するために「やっぱり好きだった」と感じやすくなります。" }
+  },
+  {
+    q: "あなたにとって「好き」という感覚に近いのは？",
+    opts: [
+      { text: "「選ばれた感覚」——直感が正しかったと確信する感覚", s: [{t:"intuition",p:2}] },
+      { text: "「育てている感覚」——関わるほど深まっていく感覚", s: [{t:"creation",p:1},{t:"ripening",p:1}] },
+      { text: "「つながっている感覚」——誰かと・何かと共鳴している感覚", s: [{t:"resonance",p:2}] }
+    ],
+    bias: { name: "感情ヒューリスティック", desc: "「好き」という感情が、その対象の客観的な評価に影響を与えています。" }
+  }
+];
+
+// ── 状態 ──────────────────────────────────────────
+
+let curQ = 0;
+let scores = {};
+let biases = [];
+let resultKey = null;
+let biasTimer = null;
+
+// ── 制御 ──────────────────────────────────────────
+
+function resetScores() {
+  scores = { intuition:0, story:0, resonance:0, quest:0, ripening:0, creation:0 };
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function startQuiz() {
+  curQ = 0; biases = [];
+  resetScores();
+  showScreen('quiz');
+  renderQ();
+}
+
+function restartQuiz() { startQuiz(); }
+
+// ── 設問描画 ──────────────────────────────────────────
+
+function renderQ() {
+  const q = QUESTIONS[curQ];
+  const n = curQ + 1;
+  const pct = Math.round((n / QUESTIONS.length) * 100);
+
+  document.getElementById('prog-label').textContent = n + ' / ' + QUESTIONS.length;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  const c = document.getElementById('q-container');
+  c.innerHTML =
+    '<p class="q-num">Q' + n + '</p>' +
+    '<p class="q-text">' + q.q + '</p>' +
+    '<div class="options">' +
+    q.opts.map((o, i) =>
+      '<button class="option" onclick="pick(' + i + ')">' +
+      '<span class="opt-label">' + ['A','B','C'][i] + '</span>' +
+      o.text +
+      '</button>'
+    ).join('') +
+    '</div>';
+
+  c.classList.remove('fade-in');
+  void c.offsetWidth;
+  c.classList.add('fade-in');
+}
+
+// ── 選択処理 ──────────────────────────────────────────
+
+function pick(idx) {
+  document.querySelectorAll('.option').forEach(o => o.disabled = true);
+  const q = QUESTIONS[curQ];
+  q.opts[idx].s.forEach(({t, p}) => { scores[t] += p; });
+  biases.push(q.bias);
+  openBias(q.bias);
+}
+
+// ── バイアス ──────────────────────────────────────────
+
+function openBias(b) {
+  document.getElementById('bias-name').textContent = b.name;
+  document.getElementById('bias-desc').textContent = b.desc;
+
+  const fill = document.getElementById('bias-timer-fill');
+  fill.style.transition = 'none';
+  fill.style.width = '100%';
+  void fill.offsetWidth;
+  fill.style.transition = 'width 3s linear';
+  fill.style.width = '0%';
+
+  document.getElementById('bias-overlay').classList.add('active');
+  clearTimeout(biasTimer);
+  biasTimer = setTimeout(closeBias, 3000);
+}
+
+function closeBias() {
+  clearTimeout(biasTimer);
+  document.getElementById('bias-overlay').classList.remove('active');
+  advance();
+}
+
+function advance() {
+  curQ++;
+  if (curQ >= QUESTIONS.length) {
+    showScreen('loading');
+    setTimeout(showResult, 1800);
+  } else {
+    renderQ();
+  }
+}
+
+// ── 結果 ──────────────────────────────────────────
+
+function showResult() {
+  resultKey = Object.entries(scores).sort((a,b) => b[1]-a[1])[0][0];
+  const t = TYPES[resultKey];
+
+  document.getElementById('res-type').textContent = t.name;
+  document.getElementById('res-type').style.color = t.color;
+  document.getElementById('res-copy').textContent = t.catchcopy;
+
+  const card = document.getElementById('res-card');
+  card.style.borderColor = t.color;
+  card.style.background = t.bg;
+  document.getElementById('res-desc').textContent = t.desc;
+
+  document.getElementById('res-proposals').innerHTML =
+    prop('💼','働き方', t.work) +
+    prop('❤️','恋愛', t.love) +
+    prop('🎯','趣味', t.hobby);
+
+  document.getElementById('biases-count').textContent = biases.length + '個 ▼';
+  document.getElementById('biases-list').innerHTML = biases.map(b =>
+    '<div class="bias-row">' +
+    '<span class="bias-row-name">' + b.name + '</span>' +
+    '<span>' + b.desc + '</span></div>'
+  ).join('');
+
+  showScreen('result');
+}
+
+function prop(icon, label, text) {
+  return '<div class="proposal-item">' +
+    '<div class="proposal-icon">' + icon + '</div>' +
+    '<span class="proposal-label">' + label + '</span>' +
+    '<p class="proposal-text">' + text + '</p>' +
+    '</div>';
+}
+
+// ── バイアス一覧トグル ──────────────────────────────────────────
+
+function toggleBiases() {
+  const list = document.getElementById('biases-list');
+  const cnt  = document.getElementById('biases-count');
+  list.classList.toggle('open');
+  cnt.textContent = list.classList.contains('open')
+    ? biases.length + '個 ▲'
+    : biases.length + '個 ▼';
+}
+
+// ── シェア ──────────────────────────────────────────
+
+function shareText() {
+  const t = TYPES[resultKey];
+  return '私の好きスイッチは「' + t.name + '」でした。\n「' + t.catchcopy + '」\n\n#好きスイッチ診断';
+}
+
+function shareX() {
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+}
+
+function copyResult() {
+  navigator.clipboard.writeText(shareText()).then(() => {
+    const fb = document.getElementById('copy-fb');
+    fb.textContent = 'コピーしました！';
+    setTimeout(() => { fb.textContent = ''; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
